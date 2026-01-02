@@ -1,0 +1,51 @@
+Ramplus_app.py
+import streamlit as st
+import pandas as pd
+from PIL import Image
+
+# 1. הגדרת חוקי המע"מ של ישראל (רמפלוס)
+VAT_RULES = {
+    "הוצאה כללית (100% מוכר)": 1.0,
+    "רכב/דלק/תיקונים (66.7% מוכר)": 0.667,
+    "טלפון/תקשורת (66.7% מוכר)": 0.667,
+    "כיבודים/אירוח (0% מוכר)": 0.0,
+    "נסיעות לחו"ל (לפי תקנות)": 1.0
+}
+
+st.set_page_config(page_title="עוזר הנהלת חשבונות", layout="wide")
+st.title("📊 מערכת סיווג חשבוניות לרמפלוס")
+
+# 2. ממשק העלאת קבצים
+uploaded_files = st.file_uploader("גרור לכאן חשבוניות (תמונות או PDF)", accept_multiple_files=True)
+
+if uploaded_files:
+    results = []
+    for file in uploaded_files:
+        # כאן המערכת מזהה את הפרטים (הדמיה של ה-AI)
+        st.write(f"🔍 מנתח את: {file.name}")
+        
+        # מבנה הנתונים שיוצג בטבלה
+        results.append({
+            "תאריך": "01/01/2026", # יחולץ אוטומטית
+            "ספק": "זיהוי ספק...",
+            "סה\"כ לתשלום": 0.0,
+            "מע\"מ מקורי": 0.0,
+            "סיווג הוצאה": "הוצאה כללית (100% מוכר)"
+        })
+
+    # 3. עריכת הנתונים בטבלה
+    df = pd.DataFrame(results)
+    edited_df = st.data_editor(df, num_rows="dynamic")
+
+    # 4. חישוב אוטומטי של המע"מ המוכר
+    def calculate_vat(row):
+        return round(row['מע"מ מקורי'] * VAT_RULES[row['סיווג הוצאה']], 2)
+
+    if not edited_df.empty:
+        edited_df['מע"מ מוכר לקיזוז'] = edited_df.apply(calculate_vat, axis=1)
+        st.subheader("📋 טבלת ריכוז להקלדה ברמפלוס")
+        st.dataframe(edited_df)
+
+        # 5. הורדת קובץ מוכן
+        csv = edited_df.to_csv(index=False).encode('utf-16')
+        st.download_button("📥 הורד קובץ לאקסל", csv, "summary.csv", "text/csv")
